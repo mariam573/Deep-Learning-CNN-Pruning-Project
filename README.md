@@ -8,28 +8,28 @@ This repository contains code and configuration for comparing label-free selecti
 - `config.json` — split seed, dataset sizes, training settings, candidate widths, budgets, distortions, and tuning search spaces.
 - `requirements.txt` — Python package dependencies.
 - `results/` — checked-in result summaries and metadata from existing runs.
-- `Requirements/` — course and project requirement documents, including the implementation plan.
+- `documentation/` — the research paper (PDF, LaTeX source, bibliography, and figures) and the full results summary.
+- `Presentation.pptx` — the presentation slides.
 
 ## Requirements
 
-- Python 3.10 is the version specified by the project setup instructions.
-- Install PyTorch and torchvision compatible with the project, then install the packages listed in `requirements.txt`.
+- Python 3.14. The saved runs used Python 3.14.7.
+- The packages in `requirements.txt`, which are pinned to the versions used for the saved runs.
 - The code can use CUDA when available and otherwise runs on CPU.
 - Fashion-MNIST, MNIST, and CIFAR-10 are downloaded by torchvision into the data directory on first use. The offline Digits pilot uses scikit-learn's digits dataset when available; otherwise its loader can retrieve the dataset source.
 - Final CIFAR-10 evaluation additionally requires the official CIFAR-10-C `.npy` files `motion_blur.npy`, `fog.npy`, `brightness.npy`, `pixelate.npy`, and `labels.npy` in `data/CIFAR-10-C/`. The configured severity is 3.
 
 ## Setup
 
-From the repository root, create and activate a virtual environment, then install PyTorch/torchvision and the remaining dependencies. Example for Windows PowerShell:
+From the repository root, create and activate a virtual environment, then install the dependencies. Example for Windows PowerShell:
 
 ```powershell
-py -3.10 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install torch torchvision
 python -m pip install -r requirements.txt
 ```
 
-Use the PyTorch installation selector if you need a specific CPU or CUDA build. The repository does not pin a particular PyTorch wheel index.
+The saved runs used the CPU build of PyTorch. Use the PyTorch installation selector if you need a CUDA build.
 
 ## Running the study
 
@@ -77,14 +77,29 @@ python study.py exhibit --exhibit budget
 python study.py exhibit --exhibit profiles
 ```
 
-Exports go to `results/exhibits/`. The table export contains primary policy rows and the saved paired contrasts. The PDF exports visualize the same saved metrics. Figure styling may differ from the figures embedded in the paper. Use `--results-dir` and `--output-dir` to select other locations. The architecture export describes the configured reference architectures.
+Exports go to `results/exhibits/`. The table export contains every policy at the primary widths and budget 64 (Table 1 of the paper) and the saved paired contrasts (Table 2). The PDF exports visualize the same saved metrics. Figure styling may differ from the figures embedded in the paper. The `coverage` plot shows the coverage column of Table 3 and slide 10; the paper has no separate figure for it. Use `--results-dir` and `--output-dir` to select other locations. The architecture export describes the configured reference architectures.
 
-The saved run used the versions recorded in `results/main_run/run_metadata.json`. The pinned environment in `requirements.txt` is a separate setup and may produce numerical differences.
+The saved run used the versions recorded in `results/main_run/run_metadata.json`, which `requirements.txt` matches. Different hardware or package versions may produce small numerical differences.
 
 Runs save split records, selection manifests, evaluation results, summaries, and run metadata under the selected output directory. Metadata records configuration and code hashes, dataset source/checksum information when available, environment details, and stage timings. Final evaluation verifies the saved selection manifest hash before evaluating candidates.
 
+Trained checkpoints, split records, selection manifests, and per-draw evaluation files are large or can be regenerated, so they are not checked in. The SHA-256 hashes of the manifests used for the paper are in `results/main_run/run_metadata.json`.
+
 Existing checked-in outputs are under `results/digits_pilot/` and `results/main_run/`. They are artifacts from prior runs, not a guarantee that all commands have been rerun from the current checkout.
 
+
+## Building the paper
+
+Run these commands from `documentation/`:
+
+```powershell
+pdflatex "research paper.tex"
+bibtex "research paper"
+pdflatex "research paper.tex"
+pdflatex "research paper.tex"
+```
+
+Overleaf also works: upload the `documentation/` folder and compile `research paper.tex`.
 
 ## Data and references
 

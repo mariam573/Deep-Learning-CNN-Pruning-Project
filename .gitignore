@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+.venv/
+
+# Downloaded datasets
+data/
+
+# Large or regenerable run outputs (see README)
+*.pt
+results/**/*_splits.json
+results/**/*_selection_manifest.json
+results/**/*_evaluation_results.json
+results/**/*_evaluation_timing.json
+results/**/*_candidate_test_metrics.json
+results/smoke/
+results/dev_run/
+
+# LaTeX build files
+documentation/*.aux
+documentation/*.bbl
+documentation/*.blg
+documentation/*.log
+documentation/*.out

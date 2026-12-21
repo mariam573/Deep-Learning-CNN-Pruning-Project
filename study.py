@@ -1305,7 +1305,8 @@ def export_exhibit(name: str, results_dir: Path, output_dir: Path) -> None:
     policies = ["distinct_clean", "matched_max"]
     primary = summary[(summary.budget == 64) & summary.policy.isin(policies)]
     if name == "table":
-        primary.to_csv(output_dir / "primary_rows.csv", index=False)
+        rows = pd.concat([summary[(summary.dataset == d) & (summary.width == w) & (summary.budget == 64)] for d, w, _ in settings])
+        rows.to_csv(output_dir / "primary_rows.csv", index=False)
         (output_dir / "primary_contrasts.json").write_bytes((results_dir / "primary_contrasts.json").read_bytes())
         return
     plt.rcParams.update({"font.size": 9, "pdf.fonttype": 42})
