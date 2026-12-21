@@ -1,0 +1,68 @@
+\begin{table*}[t]
+\centering
+\caption{Per-distortion test accuracy (\%) across retained widths and benchmarks at $B=64$ (including the separate offline Digits starter pilot). Columns D1--D4 correspond to \texttt{shift\_right\_2}, \texttt{mean\_blur\_3x3}, \texttt{black\_square\_7x7}, and \texttt{reduced\_contrast} on grayscale benchmarks, and to \texttt{motion\_blur}, \texttt{fog}, \texttt{brightness}, and \texttt{pixelate} (severity~3) on CIFAR-10-C.}
+\label{tab:per_corruption}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Benchmark (Width)} & \textbf{Policy} & \textbf{Clean} & \textbf{D1} & \textbf{D2} & \textbf{D3} & \textbf{D4} & \textbf{Mean Dist.} & \textbf{Regret} \\
+\midrule
+Digits Pilot ($w=16, n=5$) & Unpruned Reference & 94.96 & 72.59 & 94.72 & 78.52 & 85.83 & 82.91 & -- \\
+ & Distinct-Clean KL & 93.33 & 70.32 & 93.01 & 81.56 & 83.48 & 82.09 & 1.62 \\
+ & Matched-Max KL & 93.28 & 70.31 & 92.92 & 81.83 & 83.60 & 82.17 & 1.55 \\
+ & Shuffled-Max KL & 93.24 & 70.29 & 92.88 & 81.68 & 83.58 & 82.11 & 1.61 \\
+ & Mixed-Distinct KL & 93.27 & 70.44 & 92.94 & 81.68 & 83.35 & 82.10 & 1.62 \\
+ & Incoming $\ell_1$ (0-view) & 92.64 & 70.91 & 92.35 & 84.05 & 82.81 & 82.53 & 1.19 \\
+ & Best-in-Bank Oracle & 92.20 & 71.21 & 91.75 & 88.89 & 83.01 & 83.72 & 0.00 \\
+\midrule
+Fashion-MNIST ($w=16, n=10$) & Unpruned Reference & 83.11 & 62.13 & 76.19 & 32.39 & 77.87 & 62.14 & -- \\
+ & Distinct-Clean KL & 81.62 & 58.92 & 75.00 & 44.31 & 73.80 & 63.01 & 0.81 \\
+ & Matched-Max KL & 81.52 & 59.02 & 74.88 & 43.15 & 73.61 & 62.66 & 1.15 \\
+ & Shuffled-Max KL & 81.50 & 58.95 & 74.92 & 43.22 & 73.51 & 62.65 & 1.17 \\
+ & Mixed-Distinct KL & 81.62 & 59.03 & 74.97 & 43.29 & 73.79 & 62.77 & 1.05 \\
+ & Incoming $\ell_1$ (0-view) & 79.58 & 59.24 & 73.96 & 40.42 & 71.39 & 61.25 & 2.57 \\
+ & Best-in-Bank Oracle & 81.30 & 58.67 & 75.09 & 48.21 & 73.30 & 63.82 & 0.00 \\
+\midrule
+Fashion-MNIST ($w=24, n=10$) & Unpruned Reference & 83.11 & 62.13 & 76.19 & 32.39 & 77.87 & 62.14 & -- \\
+ & Distinct-Clean KL & 83.08 & 61.16 & 76.40 & 34.93 & 77.17 & 62.42 & 0.87 \\
+ & Matched-Max KL & 83.06 & 61.26 & 76.40 & 34.47 & 77.17 & 62.33 & 0.96 \\
+ & Shuffled-Max KL & 83.06 & 61.24 & 76.37 & 34.55 & 77.17 & 62.33 & 0.95 \\
+ & Mixed-Distinct KL & 83.08 & 61.22 & 76.39 & 34.55 & 77.20 & 62.34 & 0.94 \\
+ & Incoming $\ell_1$ (0-view) & 82.72 & 61.62 & 76.63 & 34.43 & 76.65 & 62.33 & 0.95 \\
+ & Best-in-Bank Oracle & 82.91 & 61.92 & 76.68 & 37.33 & 77.21 & 63.29 & 0.00 \\
+\midrule
+MNIST ($w=16, n=10$) & Unpruned Reference & 97.27 & 79.97 & 96.29 & 83.27 & 93.35 & 88.22 & -- \\
+ & Distinct-Clean KL & 94.87 & 70.99 & 93.25 & 80.46 & 88.57 & 83.32 & 0.29 \\
+ & Matched-Max KL & 94.80 & 70.90 & 93.10 & 80.17 & 88.42 & 83.15 & 0.46 \\
+ & Shuffled-Max KL & 94.81 & 70.81 & 93.16 & 80.48 & 88.45 & 83.22 & 0.38 \\
+ & Mixed-Distinct KL & 94.87 & 71.02 & 93.22 & 80.40 & 88.56 & 83.30 & 0.31 \\
+ & Incoming $\ell_1$ (0-view) & 90.73 & 65.86 & 88.88 & 76.44 & 83.20 & 78.60 & 5.01 \\
+ & Best-in-Bank Oracle & 94.50 & 69.70 & 93.29 & 83.21 & 88.22 & 83.61 & 0.00 \\
+\midrule
+MNIST ($w=24, n=10$) & Unpruned Reference & 97.27 & 79.97 & 96.29 & 83.27 & 93.35 & 88.22 & -- \\
+ & Distinct-Clean KL & 97.07 & 76.47 & 95.70 & 83.77 & 92.58 & 87.13 & 0.28 \\
+ & Matched-Max KL & 97.07 & 76.44 & 95.69 & 83.62 & 92.57 & 87.08 & 0.33 \\
+ & Shuffled-Max KL & 97.07 & 76.44 & 95.69 & 83.65 & 92.56 & 87.09 & 0.33 \\
+ & Mixed-Distinct KL & 97.07 & 76.44 & 95.69 & 83.69 & 92.59 & 87.10 & 0.31 \\
+ & Incoming $\ell_1$ (0-view) & 96.70 & 74.81 & 95.04 & 83.40 & 91.84 & 86.27 & 1.14 \\
+ & Best-in-Bank Oracle & 97.03 & 75.97 & 95.68 & 85.50 & 92.51 & 87.41 & 0.00 \\
+\midrule
+CIFAR-10-C ($w=32, n=5$) & Unpruned Reference & 63.69 & 61.21 & 42.51 & 46.89 & 61.76 & 53.09 & -- \\
+ & Distinct-Clean KL & 54.92 & 52.14 & 37.32 & 38.76 & 52.34 & 45.14 & 0.67 \\
+ & Matched-Max KL & 52.65 & 49.62 & 34.53 & 35.07 & 50.96 & 42.55 & 3.26 \\
+ & Shuffled-Max KL & 52.68 & 49.64 & 34.58 & 35.12 & 50.95 & 42.57 & 3.24 \\
+ & Mixed-Distinct KL & 53.47 & 50.50 & 35.39 & 36.13 & 51.47 & 43.37 & 2.44 \\
+ & Incoming $\ell_1$ (0-view) & 53.50 & 50.75 & 38.14 & 39.84 & 50.89 & 44.90 & 0.91 \\
+ & Best-in-Bank Oracle & 55.18 & 52.45 & 38.88 & 39.35 & 52.56 & 45.81 & 0.00 \\
+\midrule
+CIFAR-10-C ($w=48, n=5$) & Unpruned Reference & 63.69 & 61.21 & 42.51 & 46.89 & 61.76 & 53.09 & -- \\
+ & Distinct-Clean KL & 62.23 & 59.36 & 40.92 & 43.94 & 60.15 & 51.09 & 0.76 \\
+ & Matched-Max KL & 62.42 & 59.62 & 41.30 & 43.41 & 60.34 & 51.17 & 0.69 \\
+ & Shuffled-Max KL & 62.46 & 59.68 & 41.40 & 43.53 & 60.35 & 51.24 & 0.61 \\
+ & Mixed-Distinct KL & 62.45 & 59.70 & 41.44 & 43.51 & 60.30 & 51.24 & 0.62 \\
+ & Incoming $\ell_1$ (0-view) & 62.17 & 59.37 & 42.26 & 43.51 & 59.96 & 51.28 & 0.58 \\
+ & Best-in-Bank Oracle & 62.51 & 59.99 & 42.52 & 44.44 & 60.47 & 51.85 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}

@@ -1,0 +1,21 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Research questions.}
+We pre-register three questions:
+\textbf{RQ1} (\emph{Robustness}): At the primary setting (Fashion-MNIST, $w=16$, $B=64$), does \textsc{Matched-Max} beat \textsc{Distinct-Clean} in held-out distorted accuracy, and does this replicate on MNIST and RGB CIFAR-10-C?
+\textbf{RQ2} (\emph{Mechanism}): Comparing \textsc{Matched-Max} with \textsc{Shuffled-Max}, \textsc{Paired-Mean}, \textsc{Mixed-Distinct}, and \textsc{Upper-Half-Mean} on the same bank, how often does the chosen mask change, and does performance follow pair identity, tail emphasis, or distinct coverage?
+\textbf{RQ3} (\emph{Boundaries \& failures}): How do regret and errors vary across budgets, widths, distortions, and teacher accuracy?
+
+\paragraph{Datasets and disjoint splits.}
+An offline \textbf{Digits} pilot ($1{,}200 / 192 / 405$, $5$ seeds) verifies pipeline integrity separately from our core study on \textbf{Fashion-MNIST} \citep{xiao2017fashion} ($28\times 28$, MIT) and \textbf{MNIST} \citep{lecun1998gradient} ($28\times 28$, CC BY-SA 3.0). With \texttt{SPLIT\_SEED = 113}, each $60\text{k}$ training set is stratified into disjoint $12{,}000$ \emph{train}, $1{,}000$ \emph{calibration} (unlabeled selector pool), and $3{,}000$ \emph{development} splits ($44{,}000$ unused), leaving official $10{,}000$-image test sets unloaded until selection manifests are SHA-256 frozen. For RGB generalization, we add \textbf{CIFAR-10} \citep{krizhevsky2009learning} ($12{,}000 / 1{,}000 / 3{,}000$ from the $50\text{k}$ train set) evaluated on the official \textbf{CIFAR-10-C} benchmark archive \citep{hendrycks2019benchmarking} verified to match official test IDs $0\dots 9{,}999$.
+
+\paragraph{Architectures and candidate banks.}
+On Fashion-MNIST and MNIST, \texttt{ReferenceCNN} ($8{,}738$ params, $0.50$\,M MACs; $3\times 3$ convs $1 \to 12 \to 32$, ReLU, $2\times 2$ max-pool, $4\times 4$ adaptive avg-pool, linear head) is trained with Adam ($\eta=0.003$, batch $128$, $10$ epochs, seeds $11\dots 20$) and pruned to $w \in \{16, 24\}$ ($4{,}434$ and $6{,}586$ params). On CIFAR-10, \texttt{CIFARReferenceCNN} ($49{,}122$ params, $5.10$\,M MACs; 3-conv BatchNorm CNN $3 \to 24 \to 48 \to 64$, $4\times 4$ pool, linear head) is trained across $5$ seeds ($11\dots 15$, dev-validated Adam $\eta=0.001$, $10$ epochs) and pruned to $w \in \{32, 48\}$ ($30{,}146$ and $39{,}634$ params), yielding $12$ unique compact models per bank ($<10^{-5}$ logit error).
+
+\paragraph{Baselines, metrics, and statistical rules.}
+Eight label-free rules (\textsc{Distinct-Clean} \citealp{luo2020neural}, \textsc{Matched-Max}, \textsc{Shuffled-Max}, \textsc{Paired-Mean}, \textsc{Mixed-Distinct}, \textsc{Noisy-Only}, \textsc{Upper-Half-Mean}, \textsc{Student-Only}) and two zero-view baselines (\textsc{Magnitude}, \textsc{Random}) share nested draws at $B \in \{16, 64, 128\}$. Grayscale tests use clean images plus \path{shift_right_2}, \path{mean_blur_3x3}, \path{black_square_7x7}, and \path{reduced_contrast} ($0.5x+0.25$); CIFAR-10-C uses severity-3 \path{motion_blur}, \path{fog}, \path{brightness}, and \path{pixelate}. \emph{Regret} is best-in-bank oracle minus selected distorted accuracy. Twenty draws are averaged per seed first ($n=10$ core, $n=5$ CIFAR-10-C); we report primary mean paired difference, 95\% paired-$t$ CI, and exact two-sided sign-flip $p$-value against a $0.50$\,pp practical threshold, keeping secondary contrasts descriptive and wide zero-spanning CIs inconclusive.
+
+\paragraph{Compute and code.}
+\input{tables/compute_summary.tex}
+Code, configs, and frozen manifests: \repourl{https://github.com/mariam573/Deep-Learning-CNN-Pruning-Project}{https://anonymous.4open.science/r/cnn-pruning-selection}.

@@ -1,0 +1,29 @@
+\begin{table*}[t]
+\centering
+\caption{Main results (RQ1) at 50\% retained target-stage width and $B=64$ scored views per candidate ($832$ conceptual outputs for reference-based rules; $0$ for magnitude/random). Values are seed-level mean $\pm$ sample SD (\%) across independent training runs ($n=10$ Fashion-MNIST/MNIST, $n=5$ CIFAR-10-C; 20 draws averaged per seed). Bottom block reports the pre-declared primary contrast (\textsc{Matched-Max} minus \textsc{Distinct-Clean}).}
+\label{tab:main_results}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Fashion-MNIST} ($w=16, n=10$)} & \multicolumn{3}{c}{\textbf{MNIST} ($w=16, n=10$)} & \multicolumn{3}{c}{\textbf{CIFAR-10 / CIFAR-10-C} ($w=32, n=5$)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
+\textbf{Policy / Reference} & \textbf{Clean} & \textbf{Distorted} & \textbf{Regret $\downarrow$} & \textbf{Clean} & \textbf{Distorted} & \textbf{Regret $\downarrow$} & \textbf{Clean} & \textbf{Distorted} & \textbf{Regret $\downarrow$} \\
+\midrule
+Unpruned Reference & 83.11 $\pm$ 0.95 & 62.14 $\pm$ 1.23 & -- & 97.27 $\pm$ 0.48 & 88.22 $\pm$ 1.76 & -- & 63.69 $\pm$ 1.91 & 53.09 $\pm$ 3.18 & -- \\
+\midrule
+Distinct-Clean KL & 81.62 $\pm$ 0.92 & \textbf{63.01 $\pm$ 3.54} & \textbf{0.81} & 94.87 $\pm$ 2.39 & \textbf{83.32 $\pm$ 3.72} & \textbf{0.29} & 54.92 $\pm$ 2.10 & \textbf{45.14 $\pm$ 2.76} & \textbf{0.67} \\
+Matched-Max KL & 81.52 $\pm$ 1.01 & 62.66 $\pm$ 3.31 & 1.15 & 94.80 $\pm$ 2.44 & 83.15 $\pm$ 3.74 & 0.46 & 52.65 $\pm$ 3.03 & 42.55 $\pm$ 3.89 & 3.26 \\
+\midrule
+Incoming $\ell_1$ (0-view) & 79.58 $\pm$ 3.04 & 61.25 $\pm$ 2.91 & 2.57 & 90.73 $\pm$ 4.31 & 78.60 $\pm$ 6.46 & 5.01 & 53.50 $\pm$ 1.46 & 44.90 $\pm$ 2.87 & 0.91 \\
+Seeded Random (0-view) & 80.10 $\pm$ 2.12 & 61.79 $\pm$ 3.77 & 2.03 & 90.37 $\pm$ 4.48 & 78.55 $\pm$ 6.01 & 5.06 & 53.14 $\pm$ 1.24 & 43.88 $\pm$ 2.13 & 1.93 \\
+\midrule
+Best-in-Bank Oracle & 81.30 $\pm$ 0.81 & 63.82 $\pm$ 3.92 & 0.00 & 94.50 $\pm$ 2.49 & 83.61 $\pm$ 3.74 & 0.00 & 55.18 $\pm$ 1.90 & 45.81 $\pm$ 2.26 & 0.00 \\
+\midrule
+\textit{Parameters (Pruned / Full)} & \multicolumn{3}{c}{4,434 / 8,738} & \multicolumn{3}{c}{4,434 / 8,738} & \multicolumn{3}{c}{30,146 / 49,122} \\
+\textit{Bank Distorted Acc.\ SD} & \multicolumn{3}{c}{1.69\,pp} & \multicolumn{3}{c}{2.84\,pp} & \multicolumn{3}{c}{1.41\,pp} \\
+\textbf{Primary $\Delta$ (Matched $-$ Clean)} & \multicolumn{3}{c}{\textbf{-0.34\,pp}} & \multicolumn{3}{c}{\textbf{-0.17\,pp}} & \multicolumn{3}{c}{\textbf{-2.59\,pp}} \\
+\textit{95\% Paired-$t$ CI / Sign-Flip $p$} & \multicolumn{3}{c}{[-0.73, +0.04]\,pp ($p=0.0664$)} & \multicolumn{3}{c}{[-0.43, +0.10]\,pp ($p=0.1562$)} & \multicolumn{3}{c}{[-6.71, +1.52]\,pp ($p=0.1250$)} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

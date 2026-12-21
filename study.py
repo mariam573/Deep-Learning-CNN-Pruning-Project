@@ -689,7 +689,14 @@ def calibration_manifest(policy: str, budget: int, m_candidates: int, ids: list[
 
 
 @torch.no_grad()
-def prepare_test_views(test_set, distortions, device: torch.device, data_dir: Path | str, cifar10c_severity: int = 3) -> tuple[dict[str, torch.Tensor], torch.Tensor]:
+def prepare_test_views(
+    test_set,
+    distortions,
+    device: torch.device,
+    data_dir: Path | str,
+    cifar10c_severity: int = 3,
+    use_official_cifar10c: bool = True,
+) -> tuple[dict[str, torch.Tensor], torch.Tensor]:
     loader = DataLoader(test_set, batch_size=512, shuffle=False, num_workers=0)
     images, labels = [], []
     for x, y in loader:
@@ -697,9 +704,12 @@ def prepare_test_views(test_set, distortions, device: torch.device, data_dir: Pa
         labels.append(y)
     clean = torch.cat(images).cpu()
     labels = torch.cat(labels)
-    if clean.shape[1:] == (3, 32, 32):
+    if use_official_cifar10c and clean.shape[1:] == (3, 32, 32) and len(labels) == 10_000:
         cifar_labels_path = cifar10c_file(data_dir, "labels.npy")
         cifar_labels = np.load(cifar_labels_path)
+        start = (cifar10c_severity - 1) * 10_000
+        if cifar_labels.shape == (50_000,):
+            cifar_labels = cifar_labels[start : start + 10_000]
         if cifar_labels.shape != (10_000,) or not np.array_equal(cifar_labels.astype(np.int64), labels.numpy()):
             raise ValueError("CIFAR-10-C labels do not match the official CIFAR-10 test ID order")
         views = {"clean": clean}
@@ -1025,7 +1035,17 @@ def _rebuild_directory_summaries(run_dir: Path, global_cfg: dict) -> None:
     atomic_json(run_dir / "primary_contrasts.json", contrasts)
 
 
-def run_benchmark_suite(dataset_names: list[str], global_cfg: dict, bench_cfgs: dict[str, dict], data_dir: Path, run_dir: Path, phase: str, workers: int, reuse_checkpoints: bool) -> None:
+def run_benchmark_suite(
+    dataset_names: list[str],
+    global_cfg: dict,
+    bench_cfgs: dict[str, dict],
+    data_dir: Path,
+    run_dir: Path,
+    phase: str,
+    workers: int,
+    reuse_checkpoints: bool,
+    eval_on_dev: bool = False,
+) -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     run_dir.mkdir(parents=True, exist_ok=True)
     run_meta_path = run_dir / "run_metadata.json"
@@ -1095,11 +1115,11 @@ def run_benchmark_suite(dataset_names: list[str], global_cfg: dict, bench_cfgs: 
             input_shape = (spec["in_channels"], spec["image_size"], spec["image_size"])
             third_size = bcfg.get("development_size", bcfg.get("evaluation_size"))
             _, full, train_ids, _, third_ids = load_training_partition(ds_name, data_dir, (bcfg["train_size"], bcfg["calibration_size"], third_size), global_cfg["split_seed"])
-            test_set = Subset(full, third_ids) if ds_name == "digits" else load_test_partition(ds_name, data_dir)
+            test_set = Subset(full, third_ids) if (ds_name == "digits" or eval_on_dev) else load_test_partition(ds_name, data_dir)
             check_set = Subset(full, train_ids) if ds_name == "digits" else Subset(full, third_ids)
 
             test_files = dataset_source_metadata(ds_name, test_set, data_dir)["raw_file_sha256"]
-            if ds_name == "cifar10":
+            if ds_name == "cifar10" and not eval_on_dev:
                 test_files.update({name: file_sha256(cifar10c_file(data_dir, f"{name}.npy")) for name in (*distortions, "labels")})
             run_metadata["datasets"][ds_name]["test_partition"] = {
                 "size": len(test_set),
@@ -1110,7 +1130,14 @@ def run_benchmark_suite(dataset_names: list[str], global_cfg: dict, bench_cfgs: 
             }
 
             t_ev = time.perf_counter()
-            test_views, test_labels = prepare_test_views(test_set, distortions, device, data_dir, bcfg.get("cifar10_c_severity", 3))
+            test_views, test_labels = prepare_test_views(
+                test_set,
+                distortions,
+                device,
+                data_dir,
+                bcfg.get("cifar10_c_severity", 3),
+                use_official_cifar10c=(not eval_on_dev),
+            )
             candidate_metrics, predictions_per_seed, banks_per_seed, ref_costs = {}, {}, {}, {}
 
             for seed in bcfg["seeds"]:
@@ -1288,6 +1315,7 @@ def main():
         run_tuning(global_cfg, args.data_dir, ROOT / "results" / "tuning_results.json", min(args.workers, 3))
         return
 
+    eval_on_dev = False
     if args.target == "digits":
         out_dir = args.output_dir or (ROOT / "results" / "digits_pilot")
         b_cfgs = {"digits": dict(global_cfg["digits_pilot"])}
@@ -1301,8 +1329,11 @@ def main():
                 b_cfgs[k]["seeds"] = [b_cfgs[k]["seeds"][0]]
                 b_cfgs[k]["epochs"] = 1
                 b_cfgs[k]["draws_per_seed"] = 2
-        else:
+        elif args.final:
             out_dir = args.output_dir or (ROOT / "results" / "main_run")
+        else:
+            out_dir = args.output_dir or (ROOT / "results" / "dev_run")
+            eval_on_dev = True
 
     for ds_name in targets:
         bcfg = b_cfgs[ds_name]
@@ -1315,9 +1346,10 @@ def main():
         bench_cfgs=b_cfgs,
         data_dir=args.data_dir,
         run_dir=out_dir,
-        phase="all" if args.final else args.phase,
+        phase=args.phase,
         workers=1 if args.smoke else args.workers,
         reuse_checkpoints=(not args.no_reuse) and (not args.smoke),
+        eval_on_dev=eval_on_dev,
     )
 
 

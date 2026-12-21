@@ -1,0 +1,139 @@
+{
+  "digits": {
+    "distinct_clean_minus_magnitude": {
+      "approx_95pct_paired_t_interval": [
+        -0.016486022206846987,
+        0.007745281466106093
+      ],
+      "budget": 64,
+      "by_seed_difference": [
+        0.0013580246913580396,
+        -0.00864197530864208,
+        0.006388888888888888,
+        -0.018827160493827266,
+        -0.0021296296296298145
+      ],
+      "contrast": "distinct_clean - magnitude",
+      "exact_two_sided_sign_flip_p": 0.375,
+      "exceeds_practical_threshold": false,
+      "mean_a": 0.8209382716049383,
+      "mean_b": 0.8253086419753087,
+      "mean_difference": -0.004370370370370446,
+      "metric": "mean_corruption_accuracy",
+      "n_training_seeds": 5,
+      "paired_t_p": 0.37324797539060595,
+      "practical_threshold": 0.005,
+      "sample_sd": 0.009757592918860076,
+      "sign_flip_assumption": "sign exchangeability across independent training seeds conditional on fixed split",
+      "width": 16
+    },
+    "matched_max_minus_paired_mean": {
+      "approx_95pct_paired_t_interval": [
+        -0.0004513073031368139,
+        0.0014759986611616901
+      ],
+      "budget": 64,
+      "by_seed_difference": [
+        0.000524691358024798,
+        -0.0004938271604938427,
+        1.1102230246251565e-16,
+        0.0012654320987655066,
+        0.0012654320987656176
+      ],
+      "contrast": "matched_max - paired_mean",
+      "exact_two_sided_sign_flip_p": 0.25,
+      "exceeds_practical_threshold": false,
+      "mean_a": 0.8216790123456791,
+      "mean_b": 0.8211666666666666,
+      "mean_difference": 0.0005123456790124381,
+      "metric": "mean_corruption_accuracy",
+      "n_training_seeds": 5,
+      "paired_t_p": 0.21394506223690568,
+      "practical_threshold": 0.005,
+      "sample_sd": 0.0007760980293729278,
+      "sign_flip_assumption": "sign exchangeability across independent training seeds conditional on fixed split",
+      "width": 16
+    },
+    "matched_max_minus_shuffled_max": {
+      "approx_95pct_paired_t_interval": [
+        -0.00029957863871406796,
+        0.0014724181448871304
+      ],
+      "budget": 64,
+      "by_seed_difference": [
+        0.000524691358024798,
+        -0.0004938271604938427,
+        0.000432098765432265,
+        0.0012037037037038179,
+        0.0012654320987656176
+      ],
+      "contrast": "matched_max - shuffled_max",
+      "exact_two_sided_sign_flip_p": 0.1875,
+      "exceeds_practical_threshold": false,
+      "mean_a": 0.8216790123456791,
+      "mean_b": 0.8210925925925926,
+      "mean_difference": 0.0005864197530865312,
+      "metric": "mean_corruption_accuracy",
+      "n_training_seeds": 5,
+      "paired_t_p": 0.13997812104853757,
+      "practical_threshold": 0.005,
+      "sample_sd": 0.000713557285289995,
+      "sign_flip_assumption": "sign exchangeability across independent training seeds conditional on fixed split",
+      "width": 16
+    },
+    "mixed_distinct_minus_paired_mean": {
+      "approx_95pct_paired_t_interval": [
+        -0.0016846207549537397,
+        0.0013636331006328254
+      ],
+      "budget": 64,
+      "by_seed_difference": [
+        -0.0010802469135802184,
+        -0.0009876543209876854,
+        -0.00030864197530866555,
+        -0.00037037037037035425,
+        0.0019444444444446374
+      ],
+      "contrast": "mixed_distinct - paired_mean",
+      "exact_two_sided_sign_flip_p": 0.8125,
+      "exceeds_practical_threshold": false,
+      "mean_a": 0.8210061728395062,
+      "mean_b": 0.8211666666666666,
+      "mean_difference": -0.00016049382716045723,
+      "metric": "mean_corruption_accuracy",
+      "n_training_seeds": 5,
+      "paired_t_p": 0.7845449381837084,
+      "practical_threshold": 0.005,
+      "sample_sd": 0.0012274874120520038,
+      "sign_flip_assumption": "sign exchangeability across independent training seeds conditional on fixed split",
+      "width": 16
+    },
+    "primary_matched_max_minus_distinct_clean": {
+      "approx_95pct_paired_t_interval": [
+        -0.0013015531999721265,
+        0.0027830346814537213
+      ],
+      "budget": 64,
+      "by_seed_difference": [
+        0.002098765432098859,
+        0.0004938271604938427,
+        1.1102230246251565e-16,
+        0.002592592592592702,
+        -0.001481481481481528
+      ],
+      "contrast": "matched_max - distinct_clean",
+      "exact_two_sided_sign_flip_p": 0.375,
+      "exceeds_practical_threshold": false,
+      "mean_a": 0.8216790123456791,
+      "mean_b": 0.8209382716049383,
+      "mean_difference": 0.0007407407407407973,
+      "metric": "mean_corruption_accuracy",
+      "n_training_seeds": 5,
+      "paired_t_p": 0.37089868350570177,
+      "practical_threshold": 0.005,
+      "sample_sd": 0.0016448040240092166,
+      "sign_flip_assumption": "sign exchangeability across independent training seeds conditional on fixed split",
+      "width": 16
+    }
+  }
+}

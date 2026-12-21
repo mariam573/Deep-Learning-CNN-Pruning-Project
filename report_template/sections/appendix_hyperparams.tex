@@ -1,0 +1,6 @@
+\section{Configuration, Development Tuning Record, and Compute}
+\label{app:hyperparams}
+
+All experiment and tuning settings are versioned in \path{config.json}. Any hyperparameter check prior to freezing manifests used exclusively the disjoint $3{,}000$-image \emph{development} split averaged across all three tuning seeds $\{101, 102, 103\}$ on synthetic validation shifts disjoint from the held-out test distortions (\texttt{python study.py tune}, logged in \path{results/tuning_results.json}). On Fashion-MNIST and MNIST we preserved the pre-specified starter Adam learning rate $\eta = 0.003$ and Gaussian probe $\sigma = 0.13$; on the 3-convolution CIFAR-10 BatchNorm CNN, 3-seed development tuning selected $\eta = 0.001$ ($48.04\% \pm 3.22\%$ vs.\ $42.99\% \pm 6.47\%$ at $\eta = 0.003$, $+5.06$\,pp in 5-epoch screening) while validation shift accuracy across $\sigma \in \{0.05, 0.10, 0.13, 0.20, 0.30\}$ remained flat within $\le 0.5$\,pp across all three benchmarks, motivating a shared $\sigma = 0.13$. Table~\ref{tab:hyperparams} summarizes all locked settings.
+
+\input{tables/table4_hyperparams}

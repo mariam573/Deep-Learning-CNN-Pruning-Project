@@ -1,0 +1,34 @@
+\section{Reproducibility Checklist}
+\label{app:checklist}
+
+\begin{enumerate}
+  \item \textbf{Claims.} \emph{Do the claims in the abstract and introduction match the results and their scope?} \textbf{[Yes]}\\
+  \emph{Justification:} Abstract and Section~\ref{sec:intro} report the exact final held-out primary contrast on Fashion-MNIST, replication on MNIST, and 5-seed CIFAR-10-C extension (Table~\ref{tab:main_results}, Section~\ref{sec:rq1}), explicitly stating negative and inconclusive outcomes rather than pilot numbers.
+
+  \item \textbf{Limitations.} \emph{Does the paper discuss its limitations?} \textbf{[Yes]}\\
+  \emph{Justification:} The \emph{Limitations} section discusses model size and zero fine-tuning, 12-mask bank composition, synthetic distortion scope, imperfect teacher errors, and conditional fixed-split statistical power.
+
+  \item \textbf{Theory.} \emph{For each theoretical result, are all assumptions stated and a complete proof given?} \textbf{[Yes]}\\
+  \emph{Justification:} Proposition~\ref{prop:diversity_tax} (Section~\ref{sec:theory}) states all moment, homoscedasticity, and correlation assumptions, and Appendix~\ref{app:proofs} gives the complete derivation.
+
+  \item \textbf{Experimental details.} \emph{Are data splits, hyperparameters, how they were chosen, and the optimizer reported?} \textbf{[Yes]}\\
+  \emph{Justification:} Section~\ref{sec:setup} and Appendix~\ref{app:hyperparams} (Table~\ref{tab:hyperparams}) report exact stratified split counts (\texttt{SPLIT\_SEED = 113}), Adam optimizer settings \citep{kingma2015adam}, and development-split validation logs (\path{results/tuning_results.json}).
+
+  \item \textbf{Statistical reporting.} \emph{Are error bars or confidence intervals reported, with the number of seeds and how they were computed?} \textbf{[Yes]}\\
+  \emph{Justification:} Across $n=10$ seeds (Fashion-MNIST, MNIST) and $n=5$ seeds (CIFAR-10-C, Digits pilot), 20 draws are averaged within each seed before computing seed-level mean $\pm$ SD, 95\% paired-$t$ intervals, and exact two-sided sign-flip $p$-values (Section~\ref{sec:setup}, Table~\ref{tab:main_results}, Figure~\ref{fig:budget_regret}).
+
+  \item \textbf{Compute.} \emph{Are the hardware, the time per run and the total compute reported?} \textbf{[Yes]}\\
+  \emph{Justification:} Section~\ref{sec:setup} (\emph{Compute and code}) and \path{results/main_run/run_metadata.json} report CPU model, thread count, stage wall-clock times, and total compute hours separately from conceptual output counts ($832$ at $B=64$).
+
+  \item \textbf{Code and data.} \emph{Are code and data available, with instructions to reproduce every table and figure?} \textbf{[Yes]}\\
+  \emph{Justification:} \texttt{README.md} gives setup steps and one exact command per exhibit (\texttt{python report.py -{\kern0pt}-exhibit table1} to \texttt{fig3}) and run (\texttt{python study.py all -{\kern0pt}-final}).
+
+  \item \textbf{Licences.} \emph{Are existing datasets, models and code credited, with their licences respected?} \textbf{[Yes]}\\
+  \emph{Justification:} Section~\ref{sec:setup} and \path{run_metadata.json} record licences and SHA-256 raw file checksums for Fashion-MNIST (MIT), MNIST (CC BY-SA 3.0), CIFAR-10 (academic citation terms), and UCI Digits (CC BY 4.0).
+
+  \item \textbf{Broader impact.} \emph{Are possible negative societal impacts discussed, if any apply?} \textbf{[Yes]}\\
+  \emph{Justification:} Label-free pruning lowers edge deployment cost, but compressed models can degrade unevenly across visual corruptions \citep{hooker2019compressed}; deployments must audit per-distortion failure modes (Section~\ref{sec:rq3}) rather than clean accuracy alone.
+
+  \item \textbf{LLM use.} \emph{Is any use of LLMs declared in the LLM-Use Statement?} \textbf{[Yes]}\\
+  \emph{Justification:} Disclosed in full in the \emph{LLM-Use Statement} section, detailing the team's verification checks.
+\end{enumerate}

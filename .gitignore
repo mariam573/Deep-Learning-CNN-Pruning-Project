@@ -1,0 +1,41 @@
+# Course instruction handouts & local internal notes
+/Deep_Learning_Project_Student_Guide.pdf
+/project_guidelines.pdf
+/review_form.pdf
+/main.pdf
+/Project_Changes_Franco_Guide.pdf
+/Project_Changes_Franco_Guide.tex
+slides/speaker_notes_and_qa_guide.md
+
+# Raw dataset downloads, smoke runs & heavy checkpoints / intermediate per-draw dumps
+data/
+results/smoke/
+results/dev_run/
+results/*/*.pt
+results/*/*_evaluation_results.json
+results/*/*_selection_manifest.json
+results/*/*_candidate_test_metrics.json
+results/*/*_evaluation_timing.json
+results/*/*_splits.json
+results/digits_pilot/digits_failure_audit.json
+results/main_run/mnist_failure_audit.json
+results/main_run/budget_contrasts.json
+*.tmp
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+
+# LaTeX build intermediates
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc

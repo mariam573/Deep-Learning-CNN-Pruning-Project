@@ -1,0 +1,22 @@
+\section{Proof of Proposition~\ref{prop:diversity_tax}}
+\label{app:proofs}
+
+\paragraph{Assumptions.}
+Fix a reference network $f_\theta$ and two equal-width masks $m_1, m_2 \in \mathcal{M}_w$ where $m_1$ has higher population distorted accuracy. For a random clean calibration image $X \sim \mathcal{D}_{\mathrm{cal}}$ and paired Gaussian view $\tilde{X} = \mathrm{clip}_{[0,1]}(X + \sigma \varepsilon)$, define $U_m = d_m(X)$ and $V_m = d_m(\tilde{X})$ via \eqref{eq:kl_score}, and pairwise margins $\Delta U = U_{m_2} - U_{m_1}$, $\Delta V = V_{m_2} - V_{m_1}$. Assume finite second moments with means $\mu_c = \mathbb{E}[\Delta U] > 0$, $\mu_p = \mathbb{E}[\Delta V]$, variances $\sigma_c^2 = \mathrm{Var}(\Delta U) > 0$, $\sigma_p^2 = \mathrm{Var}(\Delta V) > 0$, and paired Pearson correlation $\rho = \mathrm{Corr}(\Delta U, \Delta V) \in [-1, 1]$.
+
+\begin{proof}
+Let $B = 2n$ ($n \ge 1$). For \textsc{Distinct-Clean} over $B$ i.i.d.\ clean draws, $\widehat{\Delta}_{\mathrm{clean}}(B) = \frac{1}{B}\sum_{i=1}^{B} \Delta U_i$ satisfies $\mathbb{E}[\widehat{\Delta}_{\mathrm{clean}}(B)] = \mu_c$ and $\mathrm{Var}(\widehat{\Delta}_{\mathrm{clean}}(B)) = \sigma_c^2 / B$.
+For \textsc{Paired-Mean} over $n = B/2$ i.i.d.\ pairs $Z_i = \frac{1}{2}(\Delta U_i + \Delta V_i)$, $\mathbb{E}[Z_i] = \frac{\mu_c + \mu_p}{2}$ and
+\[
+  \mathrm{Var}(Z_i) = \frac{1}{4}\big(\sigma_c^2 + \sigma_p^2 + 2\rho\sigma_c\sigma_p\big)
+  \implies
+  \mathrm{Var}\big(\widehat{\Delta}_{\mathrm{pair}}(B)\big) = \frac{\mathrm{Var}(Z_1)}{B/2} = \frac{\sigma_c^2 + \sigma_p^2 + 2\rho\sigma_c\sigma_p}{2B}.
+\]
+In contrast, \textsc{Mixed-Distinct} evaluates $n$ clean and $n$ noisy views on \emph{disjoint} i.i.d.\ images ($\mathrm{Cov}(\Delta U_i, \Delta V_j) = 0$ for $i \le n < j$), yielding $\mathrm{Var}(\widehat{\Delta}_{\mathrm{mix}}(B)) = \frac{\sigma_c^2 + \sigma_p^2}{2B} \le \mathrm{Var}(\widehat{\Delta}_{\mathrm{pair}}(B))$ whenever $\rho \ge 0$. Under homoscedasticity $\sigma_c = \sigma_p = \sigma$, $\mathrm{Var}(\widehat{\Delta}_{\mathrm{pair}}(B)) = \frac{\sigma^2}{B}(1+\rho) = \frac{\sigma^2}{B_{\mathrm{eff}}}$ with $B_{\mathrm{eff}} = \frac{B}{1+\rho} \in [B/2, B]$ for $\rho \in [0, 1]$. Comparing signal-to-noise ratios $\mathrm{SNR}(\widehat{\Delta}) = \mathbb{E}[\widehat{\Delta}] / \sqrt{\mathrm{Var}(\widehat{\Delta})}$ gives
+\[
+  \frac{(\mu_c + \mu_p)/2}{\sigma\sqrt{(1+\rho)/B}} > \frac{\mu_c}{\sigma/\sqrt{B}}
+  \iff
+  \mu_p - \mu_c > \big(2\sqrt{1+\rho} - 2\big)\,\mu_c,
+\]
+which cannot hold when $\rho > 0$ and $\mu_p \le \mu_c$.
+\end{proof}
