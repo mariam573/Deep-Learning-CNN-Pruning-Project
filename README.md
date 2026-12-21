@@ -1,6 +1,7 @@
 # 64-Prediction Pruning Study
 
 This repository contains code and configuration for comparing label-free selection rules for compact convolutional neural networks. It compares scoring candidates with distinct clean images against rules that score clean and Gaussian-perturbed views, then evaluates selected candidates on held-out data.
+Omar Osama 22101414 - Youssef Mohamed 22100512 - Mariam Mahmoud - 22100808
 
 ## Repository contents
 
