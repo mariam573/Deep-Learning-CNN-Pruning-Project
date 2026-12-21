@@ -1,6 +1,6 @@
 \documentclass[10pt,twocolumn]{article}
 \usepackage[margin=0.75in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref}
+\usepackage{amsmath,amssymb,booktabs,graphicx,float,hyperref}
 \graphicspath{{figures/}}
 \renewcommand{\thesection}{\Roman{section}}
 \renewcommand{\thesubsection}{\Alph{subsection}}
@@ -14,7 +14,8 @@
 \makeatother
 \title{Label-Free CNN Pruning and Compact Model Selection}
 \author{Omar Osama Mohamed \and Youssef Mohamed Ibrahim \and Mariam Mahmoud Abdelmoneim}
-\date{}
+\date{Department of AIE, Alamein International University\\
+Supervisor: Professor Essam Abdellatif}
 \begin{document}\maketitle
 \begin{abstract}
 Pruning creates compact neural networks, but a deployment team may need to choose among candidate subnetworks without labeled target data. This work studies how to allocate a fixed prediction budget when selecting a candidate by agreement with a trained reference CNN. We compare scoring $B$ distinct clean images with scoring $B/2$ clean images and one Gaussian-perturbed view of each, including a matched worst-view rule and controls that break pair identity. The code trains one reference per seed, constructs a shared bank of 12 inherited-weight candidates at each retained width, freezes label-free selections, and evaluates them on held-out distortions. At budget 64 and width 16, distinct-clean selection reaches mean corruption accuracy $0.6301\pm0.0354$ on Fashion-MNIST and $0.8332\pm0.0372$ on MNIST (10 seeds), compared with $0.6266\pm0.0331$ and $0.8315\pm0.0374$ for matched maximum. On CIFAR-10-C, width 32 and five seeds, the corresponding values are $0.4514\pm0.0276$ and $0.4255\pm0.0389$. Results favor distinct clean views in these runs, especially on CIFAR-10-C, but fixed splits and small seed counts limit generalization.
@@ -33,6 +34,8 @@ Contributions:
 \item A fixed-bank comparison of distinct-image, paired-view, and control policies across three benchmarks and multiple widths and budgets.
 \item An analysis of accuracy, regret, selection disagreement, per-corruption outcomes, and seed-level uncertainty.
 \end{itemize}
+\paragraph{Research questions.}
+RQ1 asks whether matched maximum improves on distinct clean. RQ2 asks whether pair identity helps relative to shuffled maximum, paired mean, mixed distinct, and upper-half mean. RQ3 asks how results vary with budget, width, and corruption, and where selectors fail.
 \section{Related Work}
 \subsection{Data-efficient structured pruning}
 Luo and Wu~\cite{luo} use the KL divergence from a full network's class distribution to a pruned network's distribution to assess channel removal on a small proxy set. We adapt this scoring principle to rank candidates after construction. The compact candidates inherit weights and are not fine-tuned. El Halabi et al.~\cite{halabi} use submodular optimization to construct structured pruned networks from limited data. Our experiment holds the candidate bank fixed and studies the scoring inputs and rule.
@@ -72,6 +75,16 @@ Smaller scores indicate greater agreement. At budget $B\in\{16,64,128\}$, polici
 \item \textbf{Magnitude / random:} incoming-magnitude and seeded random candidates, both consuming zero calibration predictions.
 \end{itemize}
 The minimum-score candidate wins; candidate ID breaks ties. At $B=64$, reference-based rules consume 64 shared reference outputs and $12\cdot64$ candidate outputs, 832 conceptual outputs in total. Student only uses 768 candidate outputs and no reference outputs. Magnitude and random consume zero.
+\paragraph{Algorithm 1: Candidate selection.}
+\begin{enumerate}
+\item Given a trained reference, calibration pool, width, budget, and seed, construct 12 unique candidates.
+\item Draw clean views or clean/noisy pairs according to the policy.
+\item Compute each candidate's label-free score from cached predictions.
+\item Select the minimum score, breaking ties by candidate ID.
+\item Save the manifest and SHA-256 hash. Verify the hash before evaluating on held-out labeled views.
+\end{enumerate}
+\subsection{Analysis}
+Selection is deterministic given the reference, bank, draw, and tie-breaking rule. Lower KL has no guaranteed relationship with accuracy because the reference may err and calibration views may differ from test corruptions. We therefore assess accuracy and regret empirically.
 \subsection{Protocol and metrics}
 Candidate selection is label-free. Reference training and development evaluation use labels. The runner saves a selection manifest and hash, verifies it before held-out evaluation, and then calculates clean accuracy and accuracy under the configured corruption transforms. The four corruption accuracies are averaged with equal weights. Regret is the best candidate's mean corruption accuracy at that width minus the selected candidate's value. Seed is the unit of replication. The 20 draws per seed are averaged before reporting mean and sample standard deviation across seeds.
 \section{Experimental Setup}
@@ -79,10 +92,15 @@ Candidate selection is label-free. Reference training and development evaluation
 Fashion-MNIST and MNIST each use 12,000 training, 1,000 calibration, and 3,000 development examples from official training partitions, stratified with split seed 113. The held-out official test partition has 10,000 examples. Seeds are 11--20. Fashion/MNIST corruption transforms are 2-pixel right shift with zero fill, $3\times3$ mean blur, centered $7\times7$ black square, and reduced contrast ($0.5x+0.25$). CIFAR-10 uses the same split sizes and 10,000 test images, seeds 11--15, widths 32/48, and official CIFAR-10-C severity 3 files for motion blur, fog, brightness, and pixelation. CIFAR labels are checked against official test-ID order. The offline UCI Digits pilot is separate: 1,200 train, 192 calibration, 405 evaluation cases, five seeds, and widths 16/24.
 
 Dataset source and checksum metadata are recorded by the runner when available. The CIFAR-10-C evaluation follows the common corruption benchmark approach~\cite{hendrycks}.
+\paragraph{Dataset terms.}
+Fashion-MNIST is distributed under MIT terms, MNIST under CC BY-SA 3.0, and UCI Digits under CC BY 4.0 as recorded in the report. CIFAR-10 and CIFAR-10-C are distributed for academic research under their respective dataset terms.
 \subsection{Training and tuning}
 Reference training uses Adam~\cite{kingma} and cross-entropy. Fashion-MNIST and MNIST use learning rate 0.003, batch size 128, 10 epochs, and weight decay 0. CIFAR-10 uses learning rate 0.001 with the same batch size, epoch count, and weight decay. The configured tuning search uses development data, three tuning seeds, learning rates $\{0.001,0.003,0.006\}$, weight decays $\{0,0.0001\}$, and noise values $\{0.05,0.10,0.13,0.20,0.30\}$. The frozen main configuration uses $\sigma=0.13$.
 \subsection{Compute and reproducibility}
 The checked-in main-run metadata records CPU-only Windows 11 execution, 16 logical CPUs, eight PyTorch threads, and 16.37 GB host memory. Selection took 41.85 seconds total and evaluation 86.75 seconds. The repository contains `study.py`, `config.json`, result summaries, manifests' metadata and README commands. The recorded environment is Python 3.14.7, PyTorch 2.14.1+cpu, and torchvision 0.29.1+cpu.
+\subsection{Training runtime}
+The experimental report records mean wall-clock training times per seed of 66.62 s for Fashion-MNIST, 64.43 s for MNIST, and 293.65 s for CIFAR-10 (10 epochs each). The separate Digits pilot took 6.45 s per seed for 12 epochs. Across the 30 benchmark CNNs, the report records approximately 556.5 s of training and approximately 695 s from scratch, including selection and evaluation. These timings were reported on an AMD Ryzen 7 6800H CPU without a GPU. Timing totals are approximate and reflect the report's measured runs.
+
 \section{Results}
 \subsection{Primary comparison}
 Table~\ref{tab:main} reports mean corruption accuracy at budget 64: width 16 for Fashion-MNIST/MNIST (10 seeds) and width 32 for CIFAR-10-C (5 seeds). Distinct clean is higher than matched maximum in all three saved runs. The difference is $-0.34$ percentage points (matched minus distinct) on Fashion-MNIST, $-0.17$ on MNIST, and $-2.59$ on CIFAR-10-C. Saved paired-t intervals are respectively $[-0.73,0.04]$, $[-0.43,0.10]$, and $[-6.71,1.52]$ percentage points; none excludes zero. The CIFAR estimate is imprecise with five seeds.
@@ -169,6 +187,38 @@ The output directory contains \texttt{summary.csv} for aggregate results and \te
 The figures used in this paper are included as vector PDFs in \texttt{documentation/}. The numerical results underlying the result figures are available in \texttt{results/main\_run/summary.csv}.
 \section{LLM-Use Statement}
 An AI language model assisted with code organization, visualization, and preparation of the LaTeX manuscript. It helped draft and revise explanations of the selection procedure, organize the discussion of results, and develop scripts for the architecture diagrams and plots. The experiments and reported metrics are based on the project code and saved run outputs. The authors are responsible for the content and interpretation of the paper.
+\section{Acknowledgements}
+No additional funding or compute provider information was available in the project records.
+\appendix
+\section{Reproducibility Checklist}
+\begin{enumerate}
+\item Claims match the observed results and fixed-split scope.
+\item Limitations cover splits, seed counts, architecture differences, and reference errors.
+\item Theory is inapplicable because no theoretical result is claimed.
+\item Experimental settings and tuning ranges are reported in Section IV and Appendix B.
+\item Seed-level sample SD and paired intervals describe uncertainty.
+\item CPU hardware and available runtime measurements are reported in the setup.
+\item Code and data instructions are available in the repository README.
+\item Dataset terms are stated in the setup.
+\item Broader deployment harms and demographic performance were not evaluated.
+\item LLM assistance is disclosed in the LLM-use statement.
+\end{enumerate}
+\section{Hyperparameters}
+\begin{table}[H]\centering\small
+\caption{Training and selection settings.}\label{tab:hyper}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lll}\toprule
+Setting & Grayscale & CIFAR-10\\\midrule
+Learning rate & 0.003 & 0.001\\
+Rate search & \multicolumn{2}{l}{$\{0.001,0.003,0.006\}$}\\
+Batch size / epochs & 128 / 10 & 128 / 10\\
+Weight decay & \multicolumn{2}{l}{0, search $\{0,0.0001\}$}\\
+Retained widths & 16, 24 & 32, 48\\
+Candidates / draws per seed & 12 / 20 & 12 / 20\\
+Budgets & \multicolumn{2}{l}{16, 64, 128}\\
+Noise $\sigma$ & \multicolumn{2}{l}{0.13, search $\{0.05,0.10,0.13,0.20,0.30\}$}\\
+\bottomrule\end{tabular}}\end{table}
+\section{Proofs}
+No theoretical proposition is claimed. The analysis describes the empirical selection procedure and its limitations.
 \bibliographystyle{plain}
 \bibliography{references}
 \end{document}
