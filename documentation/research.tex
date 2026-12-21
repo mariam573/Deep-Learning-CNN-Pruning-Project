@@ -1,0 +1,174 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref}
+\graphicspath{{figures/}}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {1.5ex plus .5ex minus .2ex}{.8ex plus .2ex}%
+  {\normalfont\normalsize\centering\scshape}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {1.2ex plus .4ex minus .2ex}{.5ex plus .2ex}%
+  {\normalfont\normalsize\itshape}}
+\makeatother
+\title{Label-Free CNN Pruning and Compact Model Selection}
+\author{Omar Osama Mohamed \and Youssef Mohamed Ibrahim \and Mariam Mahmoud Abdelmoneim}
+\date{}
+\begin{document}\maketitle
+\begin{abstract}
+Pruning creates compact neural networks, but a deployment team may need to choose among candidate subnetworks without labeled target data. This work studies how to allocate a fixed prediction budget when selecting a candidate by agreement with a trained reference CNN. We compare scoring $B$ distinct clean images with scoring $B/2$ clean images and one Gaussian-perturbed view of each, including a matched worst-view rule and controls that break pair identity. The code trains one reference per seed, constructs a shared bank of 12 inherited-weight candidates at each retained width, freezes label-free selections, and evaluates them on held-out distortions. At budget 64 and width 16, distinct-clean selection reaches mean corruption accuracy $0.6301\pm0.0354$ on Fashion-MNIST and $0.8332\pm0.0372$ on MNIST (10 seeds), compared with $0.6266\pm0.0331$ and $0.8315\pm0.0374$ for matched maximum. On CIFAR-10-C, width 32 and five seeds, the corresponding values are $0.4514\pm0.0276$ and $0.4255\pm0.0389$. Results favor distinct clean views in these runs, especially on CIFAR-10-C, but fixed splits and small seed counts limit generalization.
+\end{abstract}
+\noindent\textbf{Index Terms—} structured pruning, label-free model selection, KL divergence, corruption robustness, calibration budget.
+\section{Introduction}
+Neural networks often need to run under limits on memory, latency, or energy. Structured pruning addresses these limits by removing channels so the resulting model has smaller dense operations. Even after a pruning method produces several candidates, choosing one for a target environment can be difficult when labels are unavailable. A common approach is to compare a candidate's outputs with those of a larger reference model on a small unlabeled proxy set.
+
+This creates a budget-allocation question. With $B$ candidate predictions available, should the selector score $B$ different clean images, or use $B/2$ images twice, once clean and once perturbed? Repeated views may expose candidates that are fragile to input changes; distinct images may cover more of the input distribution. The answer matters for practical selection because the reference can be wrong and because corruptions at evaluation may differ from the perturbation used during calibration.
+
+We adapt the KL scoring principle in Luo and Wu's pruning work to rank a shared bank of equal-size pruned candidates. We keep candidate construction, budget, and calibration draws controlled across policies. Labels are withheld from selection, and chosen candidates are evaluated on held-out clean and corrupted images. Our primary comparison is matched maximum minus distinct clean at width 16 and budget 64 on Fashion-MNIST, repeated on MNIST. CIFAR-10 is an extension with its own RGB architecture and CIFAR-10-C distortions.
+
+Contributions:
+\begin{itemize}
+\item A reproducible two-phase pipeline for freezing label-free candidate selections before held-out evaluation.
+\item A fixed-bank comparison of distinct-image, paired-view, and control policies across three benchmarks and multiple widths and budgets.
+\item An analysis of accuracy, regret, selection disagreement, per-corruption outcomes, and seed-level uncertainty.
+\end{itemize}
+\section{Related Work}
+\subsection{Data-efficient structured pruning}
+Luo and Wu~\cite{luo} use the KL divergence from a full network's class distribution to a pruned network's distribution to assess channel removal on a small proxy set. We adapt this scoring principle to rank candidates after construction. The compact candidates inherit weights and are not fine-tuned. El Halabi et al.~\cite{halabi} use submodular optimization to construct structured pruned networks from limited data. Our experiment holds the candidate bank fixed and studies the scoring inputs and rule.
+\subsection{Robustness and unlabeled evaluation}
+Chen et al.~\cite{chen} study augmentation consistency for selecting domain adaptation models without target labels. Gong et al.~\cite{gong} use the worst augmented loss during training. Our study applies a maximum to KL scores during candidate selection. Karuturi et al.~\cite{karuturi} study compression ratio selection under distribution shift. We compare candidates within a fixed width.
+
+Augmentation consistency and worst-view objectives motivate measuring prediction behavior on perturbed inputs. Our matched-maximum policy applies a maximum over each clean/noisy pair only at selection time. Shuffled maximum uses the same cached view predictions but breaks pair identity, helping separate a pairing effect from a general emphasis on large disagreement. Evaluation corruptions are held out from selection.
+\section{Method}
+\subsection{Reference and candidate architectures}
+Fashion-MNIST and MNIST use a grayscale CNN. Inputs are $1\times28\times28$ images scaled to $[0,1]$. A valid $3\times3$ convolution maps 1 to 12 channels, followed by ReLU and $2\times2$ max pooling; a second valid $3\times3$ convolution maps 12 to 32 channels and is followed by ReLU and adaptive average pooling to $4\times4$. The 512 pooled features feed a 10-class linear layer. The reference has 8,738 parameters. Candidate construction retains 16 or 24 of the 32 second-layer channels and slices the corresponding classifier columns; this yields 4,434 or 6,586 parameters, respectively.
+
+CIFAR-10 uses a separate RGB network: padded $3\times3$ convolutions $3\to24$ and $24\to48$, each with batch normalization, ReLU, and max pooling; a padded $3\times3$ convolution $48\to64$ with ReLU; adaptive average pooling to $4\times4$; and a 10-class linear head. The reference has 49,122 parameters. Widths 32 and 48 are obtained by slicing the final convolution and classifier inputs.
+Figure~\ref{fig:architecture} shows both reference architectures and the layers used for pruning.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{cnn_reference_architectures.pdf}
+\caption{Reference CNN architectures for (a) Fashion-MNIST and MNIST and (b) CIFAR-10. Highlighted layers are pruned by retaining a subset of output channels and the corresponding classifier inputs. Linear dimensions shown are for the full reference networks. BN denotes batch normalization.}
+\label{fig:architecture}
+\end{figure*}
+\subsection{Candidate-bank construction}
+For each seed and width, the runner creates 12 unique channel masks. It first includes incoming-weight $\ell_1$, outgoing-weight $\ell_1$, and product-magnitude rankings, then fills the bank with seeded perturbations of the product scores. No fine-tuning is applied. At a given width all candidates have identical structure and parameter count. Cached-feature logits are checked against physically compact model logits.
+\subsection{Selection scores and equal budgets}
+For reference distribution $p_\theta(y\mid x)$ and candidate distribution $p_c(y\mid x)$, define
+\begin{equation}
+d(x,c)=D_{\mathrm{KL}}(p_\theta(\cdot\mid x)\Vert p_c(\cdot\mid x)).
+\end{equation}
+Smaller scores indicate greater agreement. At budget $B\in\{16,64,128\}$, policies use the same seeded draws and shared bank. A noisy view is formed by adding independent Gaussian noise $\epsilon\sim\mathcal N(0,0.13^2)$ to a clean image and clipping the result to $[0,1]$.
+\begin{itemize}
+\item \textbf{Distinct clean:} mean $d$ over $B$ distinct clean images.
+\item \textbf{Matched maximum:} mean $\max(d(x_i,c),d(\tilde x_i,c))$ over $B/2$ matched pairs.
+\item \textbf{Shuffled maximum:} average maxima over off-diagonal clean/noisy pairings using the same predictions as matched maximum.
+\item \textbf{Paired mean:} mean score over the same $B$ matched views without a maximum.
+\item \textbf{Mixed distinct / noisy only:} score $B$ distinct inputs with half clean and half perturbed, or all perturbed.
+\item \textbf{Upper-half mean:} average the largest $B/2$ scores among paired views without using pair identity.
+\item \textbf{Student only:} rank by the candidate's own clean/noisy prediction change, without reference outputs.
+\item \textbf{Magnitude / random:} incoming-magnitude and seeded random candidates, both consuming zero calibration predictions.
+\end{itemize}
+The minimum-score candidate wins; candidate ID breaks ties. At $B=64$, reference-based rules consume 64 shared reference outputs and $12\cdot64$ candidate outputs, 832 conceptual outputs in total. Student only uses 768 candidate outputs and no reference outputs. Magnitude and random consume zero.
+\subsection{Protocol and metrics}
+Candidate selection is label-free. Reference training and development evaluation use labels. The runner saves a selection manifest and hash, verifies it before held-out evaluation, and then calculates clean accuracy and accuracy under the configured corruption transforms. The four corruption accuracies are averaged with equal weights. Regret is the best candidate's mean corruption accuracy at that width minus the selected candidate's value. Seed is the unit of replication. The 20 draws per seed are averaged before reporting mean and sample standard deviation across seeds.
+\section{Experimental Setup}
+\subsection{Datasets and splits}
+Fashion-MNIST and MNIST each use 12,000 training, 1,000 calibration, and 3,000 development examples from official training partitions, stratified with split seed 113. The held-out official test partition has 10,000 examples. Seeds are 11--20. Fashion/MNIST corruption transforms are 2-pixel right shift with zero fill, $3\times3$ mean blur, centered $7\times7$ black square, and reduced contrast ($0.5x+0.25$). CIFAR-10 uses the same split sizes and 10,000 test images, seeds 11--15, widths 32/48, and official CIFAR-10-C severity 3 files for motion blur, fog, brightness, and pixelation. CIFAR labels are checked against official test-ID order. The offline UCI Digits pilot is separate: 1,200 train, 192 calibration, 405 evaluation cases, five seeds, and widths 16/24.
+
+Dataset source and checksum metadata are recorded by the runner when available. The CIFAR-10-C evaluation follows the common corruption benchmark approach~\cite{hendrycks}.
+\subsection{Training and tuning}
+Reference training uses Adam~\cite{kingma} and cross-entropy. Fashion-MNIST and MNIST use learning rate 0.003, batch size 128, 10 epochs, and weight decay 0. CIFAR-10 uses learning rate 0.001 with the same batch size, epoch count, and weight decay. The configured tuning search uses development data, three tuning seeds, learning rates $\{0.001,0.003,0.006\}$, weight decays $\{0,0.0001\}$, and noise values $\{0.05,0.10,0.13,0.20,0.30\}$. The frozen main configuration uses $\sigma=0.13$.
+\subsection{Compute and reproducibility}
+The checked-in main-run metadata records CPU-only Windows 11 execution, 16 logical CPUs, eight PyTorch threads, and 16.37 GB host memory. Selection took 41.85 seconds total and evaluation 86.75 seconds. The repository contains `study.py`, `config.json`, result summaries, manifests' metadata and README commands. The recorded environment is Python 3.14.7, PyTorch 2.14.1+cpu, and torchvision 0.29.1+cpu.
+\section{Results}
+\subsection{Primary comparison}
+Table~\ref{tab:main} reports mean corruption accuracy at budget 64: width 16 for Fashion-MNIST/MNIST (10 seeds) and width 32 for CIFAR-10-C (5 seeds). Distinct clean is higher than matched maximum in all three saved runs. The difference is $-0.34$ percentage points (matched minus distinct) on Fashion-MNIST, $-0.17$ on MNIST, and $-2.59$ on CIFAR-10-C. Saved paired-t intervals are respectively $[-0.73,0.04]$, $[-0.43,0.10]$, and $[-6.71,1.52]$ percentage points; none excludes zero. The CIFAR estimate is imprecise with five seeds.
+\begin{table*}[t]\centering\small
+\caption{Mean corruption accuracy (mean $\pm$ sample SD across seeds) at $B=64$.}\label{tab:main}
+\begin{tabular}{lccc}\toprule
+Policy & Fashion $w=16$ & MNIST $w=16$ & CIFAR $w=32$\\\midrule
+Distinct clean & $0.6301\pm0.0354$ & $0.8332\pm0.0372$ & $0.4514\pm0.0276$\\
+Matched maximum & $0.6266\pm0.0331$ & $0.8315\pm0.0374$ & $0.4255\pm0.0389$\\
+Shuffled maximum & $0.6265\pm0.0330$ & $0.8322\pm0.0373$ & $0.4257\pm0.0393$\\
+Paired mean & $0.6275\pm0.0338$ & $0.8325\pm0.0372$ & $0.4335\pm0.0345$\\
+Mixed distinct & $0.6277\pm0.0338$ & $0.8330\pm0.0375$ & $0.4337\pm0.0303$\\
+Noisy only & $0.6263\pm0.0327$ & $0.8321\pm0.0379$ & $0.4229\pm0.0378$\\
+Upper-half mean & $0.6271\pm0.0335$ & $0.8325\pm0.0374$ & $0.4272\pm0.0390$\\
+Student only & $0.6219\pm0.0419$ & $0.7909\pm0.0529$ & $0.4408\pm0.0280$\\
+Incoming $\ell_1$ & $0.6125\pm0.0291$ & $0.7860\pm0.0646$ & $0.4490\pm0.0287$\\
+Random & $0.6179\pm0.0377$ & $0.7855\pm0.0601$ & $0.4388\pm0.0213$\\
+Unpruned reference & $0.6214\pm0.0123$ & $0.8822\pm0.0176$ & $0.5309\pm0.0318$\\
+Best-in-bank oracle & $0.6382\pm0.0392$ & $0.8361\pm0.0374$ & $0.4581\pm0.0226$\\
+\bottomrule\end{tabular}\end{table*}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figure1_primary_results.pdf}\caption{Primary budget-64 comparison of distinct-clean and matched-maximum selection. Bars show mean corruption accuracy for Fashion-MNIST ($w=16$, 10 seeds), MNIST ($w=16$, 10 seeds), and CIFAR-10-C ($w=32$, 5 seeds); error bars are sample standard deviations.}\end{figure}
+\begin{table}[t]\centering\small
+\caption{Paired differences in mean corruption accuracy at $B=64$ (matched maximum minus distinct clean). Intervals are paired-t 95\% confidence intervals across training seeds, in percentage points.}\label{tab:contrasts}
+\begin{tabular}{lrr}\toprule
+Dataset & Difference & 95\% CI \\ \midrule
+Fashion-MNIST & $-0.34$ & $[-0.73,0.04]$ \\
+MNIST & $-0.17$ & $[-0.43,0.10]$ \\
+CIFAR-10-C & $-2.59$ & $[-6.71,1.52]$ \\ \bottomrule
+\end{tabular}\end{table}
+
+\subsection{Ablations and pairing}
+Table~\ref{tab:contrasts} summarizes the primary paired comparisons. Table~\ref{tab:mechanism} reports the correlation of clean and noisy KL scores and the corresponding estimated effective coverage, $1/(1+\hat\rho)$. This approximation describes redundancy under the paired-score assumptions. It does not measure the fraction of images correctly classified.
+\begin{table}[t]\centering\small
+\caption{Mechanism diagnostics at $B=64$ and the primary widths. Disagreement is the fraction of draws in which matched maximum and distinct clean select different candidates.}\label{tab:mechanism}
+\begin{tabular}{lrrr}\toprule
+Dataset & $\hat\rho$ & Coverage & Disagree \\ \midrule
+Fashion-MNIST & 0.706 & 58.6\% & 45.5\% \\
+MNIST & 0.873 & 53.4\% & 13.5\% \\
+CIFAR-10-C & 0.248 & 80.1\% & 90.0\% \\ \bottomrule
+\end{tabular}\end{table}
+Figure~\ref{fig:coverage} compares the estimated coverage with the distinct-clean baseline. Higher correlation implies lower estimated coverage under this formula.
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{coverage_diagnostic.pdf}
+\caption{Estimated effective coverage of paired views at $B=64$, using $100/(1+\hat\rho)$ percent. The dashed line marks the distinct-clean budget. Correlations are shown beside the bars.}\label{fig:coverage}\end{figure}
+On Fashion-MNIST, matched maximum and shuffled maximum are nearly identical at 0.6266 and 0.6265, and their draw-level selections differ from distinct clean 45.5\% and 45.0\% of the time, respectively. Paired mean gives 0.6275; mixed distinct gives 0.6277. On MNIST, matched-maximum disagreement is 13.5\%; shuffled maximum is 10.0\%, and mixed-distinct is 3.5\%. These results offer little evidence that pair identity itself helps. The student-only baseline is lower on both grayscale tasks, consistent with reference information being useful in these settings.
+\subsection{Budgets, widths, and distortions}
+Across $B=16,64,128$, Fashion and MNIST width-16 distinct-clean means are stable (0.6281--0.6304 and 0.8314--0.8332). On CIFAR width 32, distinct-clean accuracy rises from 0.4497 at $B=16$ to 0.4544 at $B=128$, while matched maximum remains near 0.4251--0.4279. At width 48, CIFAR policies cluster near 0.511--0.513. Thus, budget effects depend on dataset and width. On Fashion-MNIST, reduced contrast gives the lowest distinct-clean accuracy (0.4431 at width 16 and $B=64$). On MNIST, mean blur gives higher accuracy than black square or right shift. CIFAR-C fog and motion blur are among the weaker conditions. Figure~\ref{fig:budget} shows regret scaling, and Figure~\ref{fig:profile} gives held-out corruption profiles.
+The complete-results summary also reports the Digits pilot separately: at width 16 and budget 64, distinct clean obtains 82.09\% mean corruption accuracy and matched maximum 82.17\%, with five seeds. It remains a pilot rather than a fourth core benchmark. The development-only tuning record uses three seeds and reports the selected final optimizer settings: learning rate 0.003 for Fashion-MNIST/MNIST and 0.001 for CIFAR-10; the frozen Gaussian noise standard deviation is 0.13. CIFAR's best development synthetic-shift score occurred at $\sigma=0.20$, while the locked shared protocol retained $0.13$.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figure2_budget_regret.pdf}
+\caption{Oracle regret in percentage points across budgets for Fashion-MNIST ($w=16$) and CIFAR-10-C ($w=32$). Lower values are better. Error bars show sample standard deviations across training seeds.}
+\label{fig:budget}
+\end{figure*}
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{figure3_corruption_profiles.pdf}\caption{Per-corruption held-out accuracy for distinct-clean and matched-maximum selection at budget 64 and the primary width for each dataset. Error bars show sample standard deviations across training seeds.}\label{fig:profile}\end{figure*}
+\begin{table*}[t]\centering\small
+\caption{Held-out accuracy (\%) at $B=64$, shown as distinct clean / matched maximum. For grayscale datasets the columns are black square, mean blur, reduced contrast, and right shift. For CIFAR-10-C they are brightness, fog, motion blur, and pixelation (severity 3).}\label{tab:distortions}
+\begin{tabular}{lrrrr}\toprule
+Dataset & D1 & D2 & D3 & D4 \\ \midrule
+Fashion & 58.92/59.02 & 75.00/74.88 & 44.31/43.15 & 73.80/73.62 \\
+MNIST & 70.99/70.90 & 93.25/93.10 & 80.46/80.17 & 88.57/88.42 \\
+CIFAR & 52.14/49.62 & 37.32/34.53 & 38.76/35.07 & 52.34/50.96 \\ \bottomrule
+\end{tabular}\end{table*}
+Table~\ref{tab:distortions} shows that the CIFAR difference appears across all four corruptions at the primary width. Fashion-MNIST shows its largest difference on reduced contrast.
+\subsection{Failure cases}
+Failure audits include examples where the reference is wrong but a selected candidate is correct, and examples where one selector is correct while another is wrong. The checked-in audits cover Fashion-MNIST and CIFAR-10; an MNIST failure-audit JSON is not present. These examples illustrate why KL agreement is only a proxy: a candidate can inherit reference errors, and a selector can choose different masks from the same bank.
+
+For example, in the Fashion-MNIST clean-view audit for seed 11, draw 0, test image 12 has true class 7. The reference predicts 8, while both distinct-clean and matched-maximum candidates predict 7. For image 344, the true class is 6 and the reference predicts 0. Distinct clean predicts 6, while matched maximum predicts 0. Conversely, for image 164, the true class and reference prediction are 0, matched maximum also predicts 0, and distinct clean predicts 6. These examples illustrate errors in both directions and are not aggregate performance estimates.
+\subsection{Discussion}
+The saved results do not show an advantage for repeated paired views at the primary width and budget. Distinct clean performs slightly better on Fashion-MNIST and MNIST and more clearly in the five-seed CIFAR run. The matched and shuffled maxima are close, suggesting that the maximum operation rather than pair identity may drive their behavior. These patterns are descriptive and conditional on fixed splits; they do not show that distinct clean is best for all datasets or shifts.
+
+The study uses one stratified split per dataset, and seed-level variation does not measure split uncertainty. CIFAR-10 has five seeds, a different architecture and different corruption suite from the grayscale tasks. KL agreement can reward a candidate for copying reference mistakes. CIFAR-10-C severity is fixed at 3, and no other severity is evaluated. The current CIFAR findings therefore need replication with more seeds and broader corruption severity before stronger claims.
+\section{Conclusion}
+We presented a controlled comparison of label-free selection policies over shared banks of inherited-weight compact CNNs. At budget 64, distinct-clean selection has higher mean held-out corruption accuracy than matched maximum on each of the three evaluated benchmarks, although paired intervals include zero and CIFAR-10 uses only five seeds. Pairing clean and noisy views did not yield a reliable gain, and outcomes varied with dataset, width, and corruption. Future work should test additional splits, more seeds, corruption severities, and architectures while retaining the frozen-manifest evaluation protocol.
+\section{Limitations}
+The scope of the findings is limited by the fixed splits, the candidate construction procedure, and the corruption settings described above.
+\section{Code and Reproducibility}
+The source code, configuration, run instructions, and saved experiment outputs are available at \url{https://github.com/mariam573/Deep-Learning-CNN-Pruning-Project.git}. The README describes the study commands and data requirements. The repository includes \texttt{study.py} for training, candidate construction, selection, and evaluation, and \texttt{config.json} for the splits, seeds, widths, budgets, and training settings.
+
+The runner requires the Python dependencies listed in \texttt{requirements.txt}. It downloads the standard benchmark datasets when needed. CIFAR-10 evaluation also requires the official CIFAR-10-C arrays for motion blur, fog, brightness, pixelation, and labels in \texttt{data/CIFAR-10-C/}. The runner supports a short pipeline check and a final benchmark run. The final run writes to \texttt{results/main\_run/} by default. A separate output directory can preserve existing results. Selection and evaluation can run in separate phases. Evaluation checks the saved selection manifest hash before scoring the selected candidates. The split records, configuration and code hashes, environment metadata, seed-level summaries, and aggregate summaries support comparison with the saved runs.
+
+The recorded main run used Python 3.14.7, PyTorch 2.14.1+cpu, and torchvision 0.29.1+cpu. The dependency file specifies a separate installation environment, so exact numerical reproduction may require matching the recorded versions and hardware.
+The output directory contains \texttt{summary.csv} for aggregate results and \texttt{seed\_level\_summary.csv} for checking variation across training seeds. The selection manifests record the chosen candidate IDs, calibration image IDs, budgets, and input hashes. The run metadata records settings and available timing and environment information. Compare these records before interpreting differences between runs. The fixed split seed is 113, and calibration draws are generated separately for each training seed. The reported standard deviations summarize seed-level values after averaging the draws within each seed.
+
+The figures used in this paper are included as vector PDFs in \texttt{documentation/}. The numerical results underlying the result figures are available in \texttt{results/main\_run/summary.csv}.
+\section{LLM-Use Statement}
+An AI language model assisted with code organization, visualization, and preparation of the LaTeX manuscript. It helped draft and revise explanations of the selection procedure, organize the discussion of results, and develop scripts for the architecture diagrams and plots. The experiments and reported metrics are based on the project code and saved run outputs. The authors are responsible for the content and interpretation of the paper.
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
